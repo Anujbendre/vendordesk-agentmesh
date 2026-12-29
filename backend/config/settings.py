@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -25,13 +26,27 @@ load_dotenv(dotenv_path=BASE_DIR / '.env')
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-kz=1pj0hda9y-!wgf6(yta$)*zgg6aw((92&_&l@vgfey*&+3o'
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY',
+    'django-insecure-kz=1pj0hda9y-!wgf6(yta$)*zgg6aw((92&_&l@vgfey*&+3o',
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
 
-# Allow local Django requests made by the Vite development frontend.
-ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+# Allow local development, Render backend host, and optional env-configured hosts.
+ALLOWED_HOSTS = [
+    'localhost',
+    '127.0.0.1',
+    'vendordesk-agentmesh.onrender.com',
+    '.onrender.com',
+]
+_extra_hosts = [
+    h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()
+]
+for _host in _extra_hosts:
+    if _host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_host)
 
 
 # Application definition
@@ -60,11 +75,18 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-# Allow the Vite development server from localhost and its loopback IP address.
+# Allow local Vite dev server and deployed Vercel frontend.
 CORS_ALLOWED_ORIGINS = [
     'http://localhost:5173',
     'http://127.0.0.1:5173',
+    'https://vendordesk-agentmesh.vercel.app',
 ]
+_extra_origins = [
+    o.strip() for o in os.environ.get('CORS_ALLOWED_ORIGINS', '').split(',') if o.strip()
+]
+for _origin in _extra_origins:
+    if _origin not in CORS_ALLOWED_ORIGINS:
+        CORS_ALLOWED_ORIGINS.append(_origin)
 
 ROOT_URLCONF = 'config.urls'
 
