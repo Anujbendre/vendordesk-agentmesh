@@ -1,5 +1,6 @@
-// Use this backend URL unless Vite is configured with VITE_API_BASE_URL.
+// Use the deployed backend in production and the local backend during development.
 const DEFAULT_API_BASE_URL = 'http://127.0.0.1:8000'
+const PRODUCTION_API_BASE_URL = 'https://vendordesk-agentmesh.onrender.com'
 
 // Read the Vite environment when the module is running inside the frontend app.
 let viteEnvironment = {}
@@ -8,12 +9,19 @@ if (typeof import.meta.env === 'object' && import.meta.env !== null) {
 }
 
 // Keep the configured backend URL available to all API helpers.
-let apiBaseUrl = DEFAULT_API_BASE_URL
+let apiBaseUrl = viteEnvironment.PROD === true
+  ? PRODUCTION_API_BASE_URL
+  : DEFAULT_API_BASE_URL
 if (
   typeof viteEnvironment.VITE_API_BASE_URL === 'string'
   && viteEnvironment.VITE_API_BASE_URL.trim() !== ''
 ) {
-  apiBaseUrl = viteEnvironment.VITE_API_BASE_URL.trim()
+  const configuredApiBaseUrl = viteEnvironment.VITE_API_BASE_URL
+    .trim()
+    .replace(/\/+$/, '')
+  if (configuredApiBaseUrl !== '') {
+    apiBaseUrl = configuredApiBaseUrl
+  }
 }
 export const API_BASE_URL = apiBaseUrl
 
@@ -43,13 +51,9 @@ class ApiRequestError extends Error {
 
 // Join the configured base URL and an API path without duplicate separators.
 function buildApiUrl(endpoint) {
-  const normalizedBaseUrl = API_BASE_URL.replace(/\/+$/, '')
-  let normalizedEndpoint = endpoint
-  if (!normalizedEndpoint.startsWith('/')) {
-    normalizedEndpoint = `/${normalizedEndpoint}`
-  }
+  const normalizedEndpoint = `/${endpoint.replace(/^\/+/, '')}`
 
-  return `${normalizedBaseUrl}${normalizedEndpoint}`
+  return `${API_BASE_URL}${normalizedEndpoint}`
 }
 
 // Decode backend responses and report HTTP or JSON errors to the caller.
