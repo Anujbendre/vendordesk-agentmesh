@@ -13,13 +13,12 @@ const configuredApiBaseUrl =
   typeof viteEnvironment.VITE_API_BASE_URL === 'string'
     ? viteEnvironment.VITE_API_BASE_URL.trim()
     : ''
-const defaultApiBaseUrl = viteEnvironment.PROD === true
-  ? PRODUCTION_API_BASE_URL
-  : DEFAULT_API_BASE_URL
-const parsedApiBaseUrl = new URL(configuredApiBaseUrl || defaultApiBaseUrl)
-if (viteEnvironment.PROD === true) {
-  parsedApiBaseUrl.protocol = 'https:'
-}
+const isProduction = viteEnvironment.PROD === true
+const parsedApiBaseUrl = new URL(
+  isProduction
+    ? PRODUCTION_API_BASE_URL
+    : configuredApiBaseUrl || DEFAULT_API_BASE_URL,
+)
 export const API_BASE_URL = parsedApiBaseUrl.origin.replace(/\/+$/, '')
 
 // Store the public endpoint paths used for agent and ML requests.
@@ -111,6 +110,7 @@ async function postJson(endpoint, payload) {
     },
     body: JSON.stringify(payload),
   }
+  console.debug(`VendorDesk API request: ${requestUrl}`)
   const response = await fetch(requestUrl, requestOptions)
 
   return readJsonResponse(response)
