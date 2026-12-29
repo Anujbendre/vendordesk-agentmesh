@@ -8,28 +8,25 @@ if (typeof import.meta.env === 'object' && import.meta.env !== null) {
   viteEnvironment = import.meta.env
 }
 
-// Keep the configured backend URL available to all API helpers.
-let apiBaseUrl = viteEnvironment.PROD === true
+// Use an absolute origin so API requests cannot accidentally target the frontend.
+const configuredApiBaseUrl =
+  typeof viteEnvironment.VITE_API_BASE_URL === 'string'
+    ? viteEnvironment.VITE_API_BASE_URL.trim()
+    : ''
+const defaultApiBaseUrl = viteEnvironment.PROD === true
   ? PRODUCTION_API_BASE_URL
   : DEFAULT_API_BASE_URL
-if (
-  typeof viteEnvironment.VITE_API_BASE_URL === 'string'
-  && viteEnvironment.VITE_API_BASE_URL.trim() !== ''
-) {
-  const configuredApiBaseUrl = viteEnvironment.VITE_API_BASE_URL
-    .trim()
-    .replace(/\/+$/, '')
-  if (configuredApiBaseUrl !== '') {
-    apiBaseUrl = configuredApiBaseUrl
-  }
+const parsedApiBaseUrl = new URL(configuredApiBaseUrl || defaultApiBaseUrl)
+if (viteEnvironment.PROD === true) {
+  parsedApiBaseUrl.protocol = 'https:'
 }
-export const API_BASE_URL = apiBaseUrl
+export const API_BASE_URL = parsedApiBaseUrl.origin.replace(/\/+$/, '')
 
 // Store the public endpoint paths used for agent and ML requests.
 const AGENT_ENDPOINTS = {
-  'supplier-a': '/api/agents/supplier-a',
-  'supplier-b': '/api/agents/supplier-b',
-  'policy-check': '/api/agents/policy-check',
+  'supplier-a': '/api/agents/supplier-a/',
+  'supplier-b': '/api/agents/supplier-b/',
+  'policy-check': '/api/agents/policy-check/',
 }
 const ML_EVALUATION_ENDPOINT = '/api/ml/evaluate/'
 
@@ -51,9 +48,24 @@ class ApiRequestError extends Error {
 
 // Join the configured base URL and an API path without duplicate separators.
 function buildApiUrl(endpoint) {
-  const normalizedEndpoint = `/${endpoint.replace(/^\/+/, '')}`
+  if (typeof endpoint !== 'string') {
+    throw new TypeError('API endpoint must be a string.')
+  }
 
-  return `${API_BASE_URL}${normalizedEndpoint}`
+  const normalizedEndpoint = endpoint.trim().replace(/^\/+|\/+$/g, '')
+  if (!normalizedEndpoint.startsWith('api/')) {
+    throw new Error('API endpoint must be under /api/.')
+  }
+
+  const requestUrl = new URL(`${API_BASE_URL}/${normalizedEndpoint}/`)
+  if (
+    requestUrl.origin !== API_BASE_URL
+    || !requestUrl.pathname.startsWith('/api/')
+  ) {
+    throw new Error('API request URL must target the configured backend API.')
+  }
+
+  return requestUrl.href
 }
 
 // Decode backend responses and report HTTP or JSON errors to the caller.
