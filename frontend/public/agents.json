@@ -1,0 +1,29 @@
+{
+  "project": "VendorDesk AgentMesh",
+  "agents": [
+    {
+      "id": "supplier-a",
+      "name": "Supplier A Agent",
+      "role": "Supplier quote evaluation",
+      "description": "Reviews Supplier A's product availability, pricing, and delivery details for B2B procurement requests.",
+      "input_schema": "Procurement request with requested items, quantities, delivery requirements, and Supplier A quote details.",
+      "endpoint": "/api/agents/supplier-a"
+    },
+    {
+      "id": "supplier-b",
+      "name": "Supplier B Agent",
+      "role": "Supplier quote evaluation",
+      "description": "Reviews Supplier B's product availability, pricing, and delivery details for B2B procurement requests.",
+      "input_schema": "Procurement request with requested items, quantities, delivery requirements, and Supplier B quote details.",
+      "endpoint": "/api/agents/supplier-b"
+    },
+    {
+      "id": "policy-check",
+      "name": "GST/Budget Policy Agent",
+      "role": "GST and budget policy review",
+      "description": "Checks procurement order details against supplied GST requirements and budget limits.",
+      "input_schema": "Procurement order with item totals, applicable GST details, and the available budget.",
+      "endpoint": "/api/agents/policy-check"
+    }
+  ]
+}
