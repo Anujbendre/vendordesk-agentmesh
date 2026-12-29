@@ -64,3 +64,6 @@ flowchart TB
     SR --> C1
     SL --> C2
     SP --> C3
+
+
+![VendorDesk AgentMesh Workflow](doc/workflow.png)
